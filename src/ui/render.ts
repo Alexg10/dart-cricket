@@ -57,11 +57,11 @@ function renderSetup() {
       <p class="hint">${['Pas de réplique : un marqueur tout propre.', "Au changement de joueur, un tour à zéro est chambré : 🤡, puis 💩, puis 💀 et le nom change. Gentil, mais ça pique.", "Insultes autorisées. Le bouton 🔥 balance une tomate au joueur de ton choix."][setup.trash]}</p>
     </section>
     <section><h2>Tournées et shots</h2>
-      ${seg('drinks', [['1', 'Activé', setup.drinks], ['0', 'Coupé', !setup.drinks]])}
+      ${seg('drinks', [['0', 'Coupé', !setup.drinks], ['1', 'Activé', setup.drinks]])}
       <p class="hint">${setup.drinks ? "De temps en temps : « Tu vas devoir payer ta tournée » après un mauvais coup, « Ça mérite un shot » après un beau." : 'Aucun message à boire.'}</p>
     </section>
     <section><h2>Son</h2>
-      ${seg('snd', [['1', 'Activé', setup.sound], ['0', 'Coupé', !setup.sound]])}
+      ${seg('snd', [['0', 'Coupé', !setup.sound], ['1', 'Activé', setup.sound]])}
     </section>
     <button class="start" data-a="start">JOUER</button>
   </main>`;

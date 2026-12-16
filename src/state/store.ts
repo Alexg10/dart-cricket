@@ -30,7 +30,7 @@ export interface Rematch {
 const KEY = 'cricket-arcade-v3';
 
 export const game: Game = { cfg: null, events: [], redo: [], history: [], handicap: [] };
-export const setup: Setup = { count: 3, names: ['', '', '', '', '', ''], mode: 'cut', sound: true, trash: 2, drinks: true };
+export const setup: Setup = { count: 3, names: ['', '', '', '', '', ''], mode: 'cut', sound: false, trash: 1, drinks: false };
 
 export function load() {
   try {
