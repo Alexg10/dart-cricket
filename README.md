@@ -1,10 +1,11 @@
-# Cricket Arcade
+# Cricket Trash
 
 Marqueur de score pour le **cricket aux fléchettes**, de 2 à 6 joueurs, avec des animations
 façon borne d'arcade : triples en lettres chromées, flammes, étincelles, feux d'artifice,
 bandeaux en biais, récompenses de tour (5 à 9 marks, White Horse, Hat trick…) et sons synthétisés.
 
 - Modes **cut-throat** (les points vont aux adversaires qui n'ont pas fermé, le plus bas gagne) et **classique**
+- **Trash talk** (3 niveaux : coupé, chambrage, sans filtre) : bulles de BD à chaque raté (de plus en plus méchantes quand ça s'enchaîne), triple, fermeture ou point volé ; le bouton 🔥 balance une tomate, un caca, un clown… ou ta propre insulte
 - Annuler / rétablir illimités, partie sauvegardée dans le navigateur
 - Installable sur l'écran d'accueil et utilisable hors ligne (PWA)
 - Respecte le réglage « réduire les animations » du téléphone

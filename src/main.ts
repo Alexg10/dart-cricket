@@ -1,11 +1,12 @@
 import { setSoundEnabled, snd, unlockAudio } from './audio/sfx.ts';
-import { dartFx, startFx, turnFx, type DartFx } from './fx/effects.ts';
+import { dartFx, electionFx, startFx, turnFx, type DartFx } from './fx/effects.ts';
 import { initParticles } from './fx/particles.ts';
 import { initScreens } from './fx/screens.ts';
-import { award, isDead, turnSummary } from './game/rules.ts';
+import { award, isDead, lastElection, turnStats, turnSummary } from './game/rules.ts';
+import { newTurn, roast, taunts } from './trash/talk.ts';
 import * as store from './state/store.ts';
 import { game, setup } from './state/store.ts';
-import { cancelWinTimer, closeLayer, openMenu, openRules, render, ui } from './ui/render.ts';
+import { cancelWinTimer, closeLayer, openMenu, openRoast, openRules, render, showWin, ui } from './ui/render.ts';
 import { initToast } from './ui/toast.ts';
 import { $, buzz } from './utils.ts';
 
@@ -34,6 +35,7 @@ function throwDart(n: number, m: number) {
     dead: n > 0 && !isDead(before.marks, n) && isDead(after.marks, n),
     award: after.darts.length === 3 ? award(after.darts) : null,
     won: after.winner >= 0,
+    firstBull: n === 25 && before.marks.every((mk) => mk[25] === 0),
     oldScores: before.scores,
     newScores: after.scores,
   };
@@ -46,10 +48,17 @@ function endTurn() {
   const cfg = game.cfg!;
   const summary = turnSummary(cfg.players[st.cur], st.darts, cfg.mode);
   const next = cfg.players[(st.cur + 1) % st.N];
+  const elected = lastElection(cfg, game.events)?.round;
   store.push({ t: 'e' });
+  const election = lastElection(cfg, game.events);
   ui.mod = 1;
   buzz(25);
-  afterRender = () => turnFx(next, summary);
+  const streak = turnStats(cfg, game.events).streak[st.cur];
+  afterRender = () => {
+    turnFx(next, summary, { who: st.cur, streak });
+    newTurn();
+    if (election && election.round !== elected) setTimeout(() => electionFx(election), 1800);
+  };
 }
 
 function shuffleNames() {
@@ -61,6 +70,11 @@ function shuffleNames() {
   names.forEach((name, i) => (setup.names[i] = name));
 }
 
+/** Si le menu est ouvert, on le redessine pour montrer le réglage tout de suite, sans le fermer. */
+function refreshMenu() {
+  if (ui.layer === 'menu') openMenu();
+}
+
 /** Chaque action renvoie true si l'écran doit être redessiné. */
 const actions: Record<string, (value: string, btn: HTMLElement) => boolean> = {
   count: (v) => ((setup.count = Number(v)), store.save(), true),
@@ -70,6 +84,35 @@ const actions: Record<string, (value: string, btn: HTMLElement) => boolean> = {
     setSoundEnabled(setup.sound);
     store.save();
     if (setup.sound) snd.power();
+    return true;
+  },
+  trash: (v) => ((setup.trash = Number(v) as 0 | 1 | 2), store.save(), refreshMenu(), true),
+  roastmenu: () => {
+    const cur = store.state().cur;
+    ui.roast = { from: cur, to: (cur + 1) % store.state().N, text: '' };
+    openRoast();
+    return false;
+  },
+  rfrom: (v) => {
+    const from = Number(v);
+    ui.roast.from = from;
+    if (ui.roast.to === from) ui.roast.to = (from + 1) % store.state().N;
+    openRoast();
+    return false;
+  },
+  rto: (v) => ((ui.roast.to = Number(v)), openRoast(), false),
+  roast: (v) => {
+    const { from, to } = ui.roast;
+    const t = taunts.find((x) => x.key === v) ?? taunts[0];
+    closeLayer();
+    afterRender = () => roast(from, to, t);
+    return true;
+  },
+  roastcustom: () => {
+    const { from, to } = ui.roast;
+    const text = ui.roast.text.trim() || 'Nul !';
+    closeLayer();
+    afterRender = () => roast(from, to, null, text);
     return true;
   },
   shuffle: () => (shuffleNames(), store.save(), true),
@@ -86,11 +129,20 @@ const actions: Record<string, (value: string, btn: HTMLElement) => boolean> = {
   mod: (v) => ((ui.mod = ui.mod === Number(v) ? 1 : Number(v)), snd.hit(), true),
   back: () => (store.state().darts.length > 0 && store.undo(), true),
   enter: () => (endTurn(), true),
-  undo: () => (cancelWinTimer(), store.undo(), closeLayer(), true),
+  undo: () => (cancelWinTimer(), newTurn(), store.undo(), closeLayer(), true),
   redo: () => (store.redo(), true),
   menu: () => (openMenu(), false),
   rules: () => (openRules(), false),
-  rematch: () => (cancelWinTimer(), store.restart(), (ui.mod = 1), closeLayer(), true),
+  rematch: () => {
+    cancelWinTimer();
+    const re = store.restart();
+    ui.mod = 1;
+    closeLayer();
+    afterRender = () => startFx(game.cfg!.players[0], re ?? undefined);
+    return true;
+  },
+  shameNext: () => (showWin(store.state()), false),
+  drinks: (v) => ((setup.drinks = v === '1'), store.save(), refreshMenu(), true),
   newgame: () => {
     cancelWinTimer();
     closeLayer();
@@ -127,6 +179,11 @@ document.addEventListener('click', (e) => {
 
 addEventListener('keydown', (e) => {
   const typing = (e.target as Element).tagName === 'INPUT';
+  if (e.key === 'Enter' && (e.target as Element).id === 'custom') {
+    e.preventDefault();
+    $('[data-a=roastcustom]')?.click();
+    return;
+  }
   if (e.key === 'Enter' && store.inGame() && !ui.layer && !typing) {
     e.preventDefault();
     $('[data-a=enter]')?.click();

@@ -347,7 +347,7 @@ function draw() {
         cx.strokeStyle = `rgba(${p.col},${L})`;
         cx.lineWidth = Math.max(0.5, p.w * L);
         cx.beginPath();
-        cx.arc(p.x, p.y, p.R, 0, Math.PI * 2);
+        cx.arc(p.x, p.y, Math.max(0, p.R), 0, Math.PI * 2);
         cx.stroke();
         break;
       case 'w':
@@ -367,7 +367,8 @@ function draw() {
 }
 
 function tick(now: number) {
-  const dt = Math.min(now - last, 50);
+  // Le premier dt peut être négatif (l'horloge de rAF est en retard sur performance.now()) : on le borne.
+  const dt = Math.max(0, Math.min(now - last, 50));
   last = now;
   const k = (dt / 16.67) * (now < slowUntil ? 0.25 : 1);
   cx.clearRect(0, 0, W, H);

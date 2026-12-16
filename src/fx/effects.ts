@@ -2,8 +2,11 @@
  * Chorégraphie : quels effets, sons et vibrations jouer pour chaque événement du jeu.
  */
 import { snd } from '../audio/sfx.ts';
-import type { Award, Dart, GameState } from '../game/rules.ts';
-import { game } from '../state/store.ts';
+import { ranking, type Award, type Election, type Dart, type GameState } from '../game/rules.ts';
+import { game, type Rematch } from '../state/store.ts';
+import { zeroEmoji } from '../trash/nicknames.ts';
+import { drink, emojiRain, newTurn, otherThan, talk } from '../trash/talk.ts';
+import type { Kind } from '../trash/lines.ts';
 import { toast } from '../ui/toast.ts';
 import { $, REDUCED_MOTION, buzz, center } from '../utils.ts';
 import { confetti, confettiRain, fire, fireWall, fireworks, projectile, ring, slowMo, sparks, viewport } from './particles.ts';
@@ -20,6 +23,8 @@ export interface DartFx {
   dead: boolean;
   award: Award | null;
   won: boolean;
+  /** Premier bull touché de la partie, par n'importe qui */
+  firstBull: boolean;
   oldScores: number[];
   newScores: number[];
 }
@@ -40,6 +45,7 @@ export function dartFx(o: DartFx) {
   const bigScreenLater = !!o.award || o.won;
 
   litTargets(cell, o);
+  if (o.firstBull) firstBullFx(o, x0, y0);
 
   if (m === 1) {
     snd.hit();
@@ -59,7 +65,7 @@ export function dartFx(o: DartFx) {
     shake(10, 500);
     ring(x0, y0, { v: 22, w: 10, col: '120,220,255', d: 0.025 });
     sparks(x0, y0, 60, { min: 4, max: 15, h: 200, L: 70, w: 2.6 });
-    if (!bigScreenLater) cine({ big: 'BULL', sub: 'Dans le mille', tone: 't-neon', rays: true, dur: 2600 });
+    if (!bigScreenLater && !o.firstBull) cine({ big: 'BULL', sub: 'Dans le mille', tone: 't-neon', rays: true, dur: 2600 });
     fire(0, H + 8, W, 1200, { rate: W / 22, sz: 1.4, pal: 'neon' });
     buzz([30, 30, 70]);
   }
@@ -82,9 +88,11 @@ export function dartFx(o: DartFx) {
   }
 
   if (o.closed) setTimeout(() => closedFx(n, m, x0, y0, r), m === 3 ? 160 : 60);
-  if (o.dead) setTimeout(() => deadFx(n), o.closed ? 420 : 80);
+  if (o.dead) setTimeout(() => deadFx(n, !bigScreenLater), o.closed ? 420 : 80);
   if (o.dart.gain.length) pointsFx(o, x0, y0);
   if (o.award && !o.won) setTimeout(() => awardFx(o.award!), m === 3 ? 120 : 60);
+  // Un beau tour mérite un shot (de temps en temps).
+  if (o.award && !o.won) drink(o.player, 'shot', 2800, 0.5);
 }
 
 /** Chaque feu qui s'allume grossit, avec une petite onde et des étincelles. */
@@ -121,14 +129,44 @@ function closedFx(n: number, m: number, x0: number, y0: number, cellRect: DOMRec
   fire(board.left, y + cellRect.height / 2 - 2, board.width, 900, { rate: 5, sz: 0.7, pal: 'neon' });
 }
 
-function deadFx(n: number) {
-  const { y, rect, board } = rowOf(n);
+function deadFx(n: number, big: boolean) {
+  const { W, H } = viewport();
   snd.glitch();
-  snd.boom();
-  shake(8, 400);
-  flash('rgba(255,40,40,.7)', 260, 0.6);
-  band({ y, h: rect.height * 1.05, big: `${numName(n)} MORT`, small: 'Fermé pour tout le monde', tone: 't-red', dur: 2200 });
-  fire(board.left, y + rect.height / 2, board.width, 1800, { rate: board.width / 18, sz: 1.1, pal: 'red' });
+  snd.boom(0.05);
+  snd.riser();
+  slowMo(380);
+  shake(18, 800);
+  flash('rgba(255,40,40,.85)', 380, 0.75);
+  if (big) cine({ big: `${numName(n)} MORT`, sub: 'Fermé pour tout le monde', tone: 't-red', rays: true, dim: true, dur: 3000 });
+  else {
+    // Une récompense ou une victoire occupe déjà l'écran : on garde juste le bandeau sur la ligne.
+    const { y, rect } = rowOf(n);
+    band({ y, h: rect.height * 1.05, big: `${numName(n)} MORT`, small: 'Fermé pour tout le monde', tone: 't-red', dur: 2400 });
+  }
+  fireWall('red', 1800, 1.8);
+  confetti(W / 2, H * 0.5, 60, 1.2);
+  buzz([50, 40, 50, 40, 150]);
+}
+
+/** Premier bull de la partie : même démesure que l'élection du roi des ratés. */
+function firstBullFx(o: DartFx, x0: number, y0: number) {
+  const { W, H } = viewport();
+  const name = game.cfg!.players[o.player];
+  slowMo(420);
+  flash('rgba(255,225,140,.95)', 420, 0.85);
+  shake(20, 900);
+  ring(x0, y0, { v: 28, w: 12, d: 0.02, col: '255,210,80' });
+  sparks(x0, y0, 80, { min: 5, max: 16, h: 42, L: 68, w: 2.6 });
+  if (!o.award && !o.won) cine({ big: 'PREMIER BULL', sub: `🎯 ${name} ouvre le bal 🎯`, tone: 't-gold', rays: true, dim: true, dur: 4200 });
+  fireWall('gold', 2400, 1.9);
+  fireworks(7, 380);
+  setTimeout(() => confetti(W / 2, H * 0.48, 140, 1.5), 200);
+  emojiRain(['🎯', '🔥', '⭐'], 40);
+  snd.riser();
+  snd.boom(0.3);
+  snd.fanfare(0.45);
+  snd.applause(0.6, 3);
+  buzz([60, 40, 60, 40, 200]);
 }
 
 /** Les points partent de la case vers la carte de chaque joueur touché. */
@@ -177,6 +215,8 @@ export function awardFx([title, sub]: Award) {
 export function winFx(st: GameState): number {
   if (REDUCED_MOTION) return 0;
   const name = game.cfg!.players[st.winner];
+  const last = ranking(st, game.cfg!.mode).at(-1)!;
+  talk('win', { from: st.winner, to: last === st.winner ? otherThan(st.winner) : last }, 1, 1800, true);
   setTimeout(() => {
     flash('#fff', 420, 0.9);
     shake(20, 900);
@@ -194,7 +234,30 @@ export function winFx(st: GameState): number {
   return 4200;
 }
 
-export function turnFx(next: string, summary: string) {
+/**
+ * Changement de joueur. C'est le seul moment où l'on chambre : un tour à zéro donne 🤡, puis 💩,
+ * puis 💀 (et le nom change). Un tour avec au moins une touche ne déclenche rien.
+ */
+function zeroFx(who: number, streak: number) {
+  const level = Math.min(streak, 3);
+  const card = app().querySelector(`.pcard[data-p="${who}"]`);
+  if (card) {
+    const [x, y] = center(card);
+    floatText(x, y + 24, zeroEmoji(streak), 'slam');
+  }
+  if (level === 1) snd.laugh();
+  else if (level === 2) snd.fart();
+  else {
+    snd.trombone();
+    shake(12, 500);
+    flash('rgba(255,40,40,.5)', 300, 0.5);
+    drink(who, 'pay', 2600, 0.5);
+  }
+  talk(`zero${level}` as Kind, { from: otherThan(who), to: who }, level === 1 ? 0.6 : 1, 400, level >= 3);
+}
+
+export function turnFx(next: string, summary: string, prev?: { who: number; streak: number }) {
+  if (prev && prev.streak > 0) zeroFx(prev.who, prev.streak);
   if (REDUCED_MOTION) {
     toast(summary, true);
     return;
@@ -205,10 +268,37 @@ export function turnFx(next: string, summary: string) {
   snd.power(0.05);
 }
 
-export function startFx(first: string) {
+export function startFx(first: string, re?: Rematch) {
+  newTurn();
+  const ns = game.cfg!.players;
+  if (re?.last.length) {
+    const oName = re.last.map((i) => ns[i]).join(' & ');
+    talk('rematch', { from: re.winner, to: re.last[0], oName }, 1, 1300, true);
+    snd.laugh(0.3);
+  } else talk('start', { from: 0, to: otherThan(0) }, 1, 1300, true);
   const { H } = viewport();
-  band({ y: H * 0.47, h: 118, big: 'GAME ON', small: `${first} commence`, tone: 't-fire', dur: 2000 });
+  band({ y: H * 0.47, h: 118, big: re ? 'REVANCHE' : 'GAME ON', small: `${first} commence`, tone: re ? 't-red' : 't-fire', dur: 2000 });
   snd.riser();
   snd.boom(0.3);
   fireWall('fire', 1100, 1.3);
+}
+
+/** Élection du roi des ratés : gros titre, pluie de 💩 et bulle moqueuse. */
+export function electionFx(el: Election) {
+  const ns = game.cfg!.players;
+  const names = el.winners.map((i) => ns[i]).join(' & ');
+  slowMo(400);
+  flash('rgba(120,70,20,.9)', 400, 0.8);
+  shake(18, 800);
+  cine({ big: 'ROI DES RATÉS', sub: `👑 ${names} · ${el.misses} ratés 💩`, tone: 't-red', rays: true, dim: true, dur: 4200 });
+  emojiRain(['💩', '🤡', '👑'], 48);
+  snd.riser();
+  snd.boom(0.3);
+  snd.glitch(0.3);
+  snd.applause(0.6, 3);
+  snd.laugh(1);
+  buzz([60, 40, 60, 40, 200]);
+  drink(el.winners.length > 1 ? names : el.winners[0], 'pay', 4400);
+  const to = el.winners[0];
+  talk('king', { from: otherThan(to), to, pts: el.misses }, 1, 1600, true);
 }

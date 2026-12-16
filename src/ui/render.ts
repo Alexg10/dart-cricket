@@ -1,5 +1,8 @@
 import { winFx } from '../fx/effects.ts';
-import { NUMS, isDead, label, ranking, type GameState } from '../game/rules.ts';
+import { NUMS, isDead, label, lastElection, ranking, seriesWins, turnStats, type GameState } from '../game/rules.ts';
+import { nicknameFor, zeroEmoji } from '../trash/nicknames.ts';
+import { shameRows, type ShameRow } from '../trash/shame.ts';
+import { taunts } from '../trash/talk.ts';
 import { game, inGame, setup, state, save } from '../state/store.ts';
 import { $, esc } from '../utils.ts';
 import { icons, targets } from './icons.ts';
@@ -9,7 +12,12 @@ export const ui = {
   mod: 1,
   layer: null as string | null,
   winTimer: undefined as number | undefined,
+  /** Vacherie en préparation : qui parle, qui est visé, texte libre en cours de saisie. */
+  roast: { from: 0, to: 1, text: '' },
+  shame: [] as ShameRow[],
 };
+
+export const TRASH_LABELS = ['Coupé', 'Chambrage', 'Sans filtre'];
 
 const app = () => $('#app');
 
@@ -29,7 +37,7 @@ function renderSetup() {
   const seg = (action: string, items: [string, string, boolean][]) =>
     `<div class="seg">${items.map(([v, txt, on]) => `<button data-a="${action}" data-v="${v}" class="${on ? 'on' : ''}">${txt}</button>`).join('')}</div>`;
 
-  app().innerHTML = `<header><span class="icon"></span><h1>CRICKET ARCADE</h1><span class="icon"></span></header>
+  app().innerHTML = `<header><span class="icon"></span><h1>CRICKET TRASH</h1><span class="icon"></span></header>
   <main class="setup">
     ${ongoing ? '<button class="resume" data-a="resume">Reprendre la partie en cours</button>' : ''}
     <section><h2>Nombre de joueurs</h2>
@@ -43,6 +51,14 @@ function renderSetup() {
       <p class="hint">${setup.mode === 'cut'
         ? "Une fois un numéro fermé, chaque touche en plus ajoute des points aux joueurs qui ne l'ont pas encore fermé. Le score le plus bas gagne."
         : "Une fois un numéro fermé, chaque touche en plus vous rapporte des points tant qu'un adversaire ne l'a pas fermé. Le score le plus haut gagne."}</p>
+    </section>
+    <section><h2>Trash talk</h2>
+      ${seg('trash', TRASH_LABELS.map((t, i) => [String(i), t, setup.trash === i]))}
+      <p class="hint">${['Pas de réplique : un marqueur tout propre.', "Au changement de joueur, un tour à zéro est chambré : 🤡, puis 💩, puis 💀 et le nom change. Gentil, mais ça pique.", "Insultes autorisées. Le bouton 🔥 balance une tomate au joueur de ton choix."][setup.trash]}</p>
+    </section>
+    <section><h2>Tournées et shots</h2>
+      ${seg('drinks', [['1', 'Activé', setup.drinks], ['0', 'Coupé', !setup.drinks]])}
+      <p class="hint">${setup.drinks ? "De temps en temps : « Tu vas devoir payer ta tournée » après un mauvais coup, « Ça mérite un shot » après un beau." : 'Aucun message à boire.'}</p>
     </section>
     <section><h2>Son</h2>
       ${seg('snd', [['1', 'Activé', setup.sound], ['0', 'Coupé', !setup.sound]])}
@@ -67,12 +83,19 @@ function renderGame() {
   const order: (number | 'n')[] = N === 2 ? [0, 'n', 1] : ['n', ...Array(N).keys()];
   const best = cfg.mode === 'cut' ? Math.min(...scores) : Math.max(...scores);
   const anyPoints = scores.some((s) => s > 0);
+  const ts = turnStats(cfg, game.events);
+  // Badge du tour à zéro : 🤡, 💩 puis 💀. Le dernier de la partie d'avant a son clown jusqu'à la fin de son premier tour.
+  const badge = (o: number) => (ts.streak[o] > 0 ? zeroEmoji(ts.streak[o]) : game.handicap.includes(o) && ts.played[o] === 0 ? '🤡' : '');
+  const king = lastElection(cfg, game.events)?.winners ?? [];
+  const nicks = cfg.players.map((_, o) => (setup.trash ? nicknameFor(o, ts.streak[o]) : null));
+  const wins = seriesWins(N, game.history, winner);
+  const serie = game.history.length ? ` · ${cfg.players.map((p, i) => `${esc(p.replace(/^Joueur (\d)$/, 'J$1').slice(0, 7))} ${wins[i]}`).join(' · ')}` : '';
 
   let grid = '';
   for (const o of order) {
     grid += o === 'n'
       ? `<div class="rhead">Manche<b>${round}</b></div>`
-      : `<div class="pcard ${o === cur ? 'cur' : ''} ${anyPoints && scores[o] === best ? 'lead' : ''}" data-p="${o}"><div class="pn">${esc(cfg.players[o])}</div><div class="ps">${scores[o]}</div></div>`;
+      : `<div class="pcard ${o === cur ? 'cur' : ''} ${anyPoints && scores[o] === best ? 'lead' : ''}" data-p="${o}">${setup.trash && king.includes(o) ? '<i class="king" title="Roi des ratés">👑</i>' : ''}${setup.trash && badge(o) ? `<i class="loser" title="Tour à zéro">${badge(o)}</i>` : ''}<div class="pn${nicks[o] ? ' nick' : ''}">${esc(winner === o && setup.trash ? 'Le Boss' : (nicks[o] ?? cfg.players[o]))}</div><div class="ps">${scores[o]}</div></div>`;
   }
   for (const n of NUMS) {
     const dead = isDead(marks, n);
@@ -97,7 +120,8 @@ function renderGame() {
 
   app().innerHTML = `<header>
     <button class="icon" data-a="menu" aria-label="Menu">${icons.menu}</button>
-    <h1>CRICKET<small>${cfg.mode === 'cut' ? 'Cut-throat' : 'Classique'}</small></h1>
+    <h1>CRICKET<small>${cfg.mode === 'cut' ? 'Cut-throat' : 'Classique'}${serie}</small></h1>
+    ${setup.trash ? `<button class="icon roast-btn" data-a="roastmenu" aria-label="Se moquer">🔥</button>` : ''}
     <button class="icon ${setup.sound ? '' : 'off'}" data-a="snd" data-v="${setup.sound ? 0 : 1}" aria-label="Son">${setup.sound ? icons.sound : icons.mute}</button>
     <button class="icon" data-a="undo" aria-label="Annuler" ${dis(!game.events.length)}>${icons.undo}</button>
     <button class="icon" data-a="redo" aria-label="Rétablir" ${dis(!game.redo.length)}>${icons.redo}</button>
@@ -118,14 +142,14 @@ function renderGame() {
     ui.winTimer = window.setTimeout(() => {
       ui.winTimer = undefined;
       const now = state();
-      if (now.winner >= 0 && !ui.layer && inGame()) showWin(now);
+      if (now.winner >= 0 && !ui.layer && inGame()) showShame(now);
     }, wait);
   }
 }
 
 export function openLayer(id: string, html: string) {
   ui.layer = id;
-  $('#layer').innerHTML = `<div class="veil" data-a="${id === 'win' ? '' : 'close'}"><div class="sheet">${html}</div></div>`;
+  $('#layer').innerHTML = `<div class="veil" data-a="${id === 'win' || id === 'shame' ? '' : 'close'}"><div class="sheet">${html}</div></div>`;
 }
 
 export function closeLayer() {
@@ -133,9 +157,23 @@ export function closeLayer() {
   $('#layer').innerHTML = '';
 }
 
-function showWin(st: GameState) {
+/** Hall of Shame, avant le classement. Rien à montrer : on passe directement au classement. */
+function showShame(st: GameState) {
   const cfg = game.cfg!;
-  openLayer('win', `<h2>${esc(cfg.players[st.winner])} gagne !</h2>
+  ui.shame = shameRows(cfg, game.events, st);
+  if (!ui.shame.length) return showWin(st);
+  openLayer('shame', `<h2>Hall of Shame</h2>
+    <div class="shame">${ui.shame.map((r) => `<div class="srow"><i>${r.emoji}</i><div><small>${esc(r.title)}</small><b>${esc(r.who)}</b><span>${esc(r.detail)}</span></div></div>`).join('')}</div>
+    <button class="pri" data-a="shameNext">Voir le classement</button>`);
+}
+
+export function showWin(st: GameState) {
+  const cfg = game.cfg!;
+  const wins = seriesWins(cfg.players.length, game.history, st.winner);
+  const serie = game.history.length
+    ? `<p class="serie">${cfg.players.map((p, i) => `<span class="${i === st.winner ? 'w' : ''}">${esc(p)} <b>${wins[i]}</b></span>`).join('')}</p>`
+    : '';
+  openLayer('win', `<h2>${esc(cfg.players[st.winner])} gagne !</h2>${serie}
     <div class="rank">${ranking(st, cfg.mode).map((i) => `<div><span>${esc(cfg.players[i])}</span><span>${st.scores[i]}</span></div>`).join('')}</div>
     <button class="pri" data-a="rematch">Revanche</button>
     <button data-a="newgame">Nouvelle partie</button>
@@ -144,6 +182,9 @@ function showWin(st: GameState) {
 
 export const openMenu = () =>
   openLayer('menu', `<h2>Menu</h2>
+    <h3>Trash talk</h3>
+    <div class="seg">${TRASH_LABELS.map((t, i) => `<button data-a="trash" data-v="${i}" class="${setup.trash === i ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <button data-a="drinks" data-v="${setup.drinks ? 0 : 1}">Tournées et shots : ${setup.drinks ? 'oui' : 'non'}</button>
     <button data-a="rules">Règles et récompenses</button>
     <button data-a="rematch">Recommencer avec les mêmes joueurs</button>
     <button data-a="newgame">Nouvelle partie (changer les joueurs)</button>
@@ -158,3 +199,19 @@ export const openRules = () =>
     <p>Un numéro fermé par tout le monde passe en rouge : il ne rapporte plus rien. Un numéro en jaune est un numéro où le joueur actuel peut marquer.</p>
     <p><b>Récompenses du tour :</b> 5 à 9 marks (marques utiles en 3 fléchettes), White Horse (3 triples sur 3 numéros différents), Three in a bed (3 triples sur le même numéro), Hat trick (3 bulls).</p>
     <button data-a="close">OK</button>`);
+
+/** Feuille « se moquer » : qui parle, qui prendre pour cible, et avec quoi. */
+export function openRoast() {
+  const cfg = game.cfg!;
+  const { from, to } = ui.roast;
+  const chips = (action: string, sel: number, skip?: number) =>
+    `<div class="chips">${cfg.players.map((p, i) => (i === skip ? '' : `<button data-a="${action}" data-v="${i}" class="${i === sel ? 'on' : ''}">${esc(p)}</button>`)).join('')}</div>`;
+  openLayer('roast', `<h2>Balance-lui</h2>
+    <h3>Qui parle ?</h3>${chips('rfrom', from)}
+    <h3>Qui prend ?</h3>${chips('rto', to, from)}
+    <div class="taunts">${taunts.map((t) => `<button data-a="roast" data-v="${t.key}"><i>${t.emoji}</i>${t.label}</button>`).join('')}</div>
+    <div class="custom"><input id="custom" maxlength="80" placeholder="Ta propre insulte…" value="${esc(ui.roast.text)}" autocomplete="off"><button class="pri" data-a="roastcustom">Envoyer</button></div>
+    <button data-a="close">Fermer</button>`);
+  const input = $<HTMLInputElement>('#custom');
+  input.addEventListener('input', () => (ui.roast.text = input.value));
+}

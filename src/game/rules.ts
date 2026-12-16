@@ -148,3 +148,126 @@ export function ranking(st: GameState, mode: Mode): number[] {
     a === winner ? -1 : b === winner ? 1 : mode === 'cut' ? scores[a] - scores[b] : scores[b] - scores[a],
   );
 }
+
+/**
+ * Tours à zéro : un tour est « à zéro » si toutes ses fléchettes sont ratées (ou si on appuie
+ * sur Entrée sans rien saisir). Un seul tour avec une touche remet le compteur à zéro.
+ */
+export function turnStats(cfg: Config, events: GameEvent[]): { streak: number[]; played: number[] } {
+  const N = cfg.players.length;
+  const streak: number[] = Array(N).fill(0);
+  const played: number[] = Array(N).fill(0);
+  let cur = 0;
+  let darts: number[] = [];
+  for (const ev of events) {
+    if (ev.t === 'e') {
+      played[cur]++;
+      streak[cur] = darts.every((n) => n === 0) ? streak[cur] + 1 : 0;
+      darts = [];
+      cur = (cur + 1) % N;
+    } else if (darts.length < 3) {
+      darts.push(ev.n);
+    }
+  }
+  return { streak, played };
+}
+
+/** Manches à la fin desquelles on (ré)élit le roi des ratés. */
+export const ELECTION_ROUNDS = [20, 30, 40];
+
+export interface Election {
+  /** Manche qui vient de se terminer (20, 30 ou 40) */
+  round: number;
+  /** Joueurs avec le plus de ratés (plusieurs en cas d'égalité) */
+  winners: number[];
+  misses: number;
+}
+
+/** Dernière élection du « roi des ratés » (manches 20, 30 et 40), ou null. */
+export function lastElection(cfg: Config, events: GameEvent[]): Election | null {
+  const N = cfg.players.length;
+  const misses: number[] = Array(N).fill(0);
+  let cur = 0;
+  let round = 1;
+  let darts = 0;
+  let last: Election | null = null;
+  for (const ev of events) {
+    if (ev.t === 'e') {
+      if (darts === 0) misses[cur] += 3;
+      darts = 0;
+      cur = (cur + 1) % N;
+      if (cur === 0) {
+        round++;
+        const max = Math.max(...misses);
+        if (ELECTION_ROUNDS.includes(round - 1) && max > 0) {
+          last = { round: round - 1, winners: misses.flatMap((m, i) => (m === max ? [i] : [])), misses: max };
+        }
+      }
+    } else if (darts < 3) {
+      darts++;
+      if (ev.n === 0) misses[cur]++;
+    }
+  }
+  return last;
+}
+
+/** Dernier(s) du classement : les perdants au pire score (égalité = tous). */
+export function lastPlaces(st: GameState, mode: Mode): number[] {
+  const others = [...st.scores.keys()].filter((i) => i !== st.winner);
+  if (!others.length) return [];
+  const worst = mode === 'cut' ? Math.max(...others.map((i) => st.scores[i])) : Math.min(...others.map((i) => st.scores[i]));
+  return others.filter((i) => st.scores[i] === worst);
+}
+
+/** Victoires de la série : parties finies + partie en cours si elle a un vainqueur. */
+export function seriesWins(N: number, history: { winner: number }[], current: number): number[] {
+  const wins: number[] = Array(N).fill(0);
+  for (const h of history) wins[h.winner]++;
+  if (current >= 0) wins[current]++;
+  return wins;
+}
+
+export interface ShameStats {
+  misses: number[];
+  /** Plus longue série de fléchettes ratées d'affilée */
+  streak: number[];
+  /** Tours à trois ratés (ou passés à vide) */
+  zeroTurns: number[];
+  /** Points offerts aux autres (cut-throat) */
+  given: number[];
+}
+
+/** Statistiques de la honte de la partie en cours. */
+export function shameStats(cfg: Config, events: GameEvent[]): ShameStats {
+  const N = cfg.players.length;
+  const z = () => Array(N).fill(0) as number[];
+  const out: ShameStats = { misses: z(), streak: z(), zeroTurns: z(), given: z() };
+  const run = z();
+  let cur = 0;
+  let darts: number[] = [];
+  const miss = (k: number) => {
+    out.misses[cur] += k;
+    run[cur] += k;
+    out.streak[cur] = Math.max(out.streak[cur], run[cur]);
+  };
+  events.forEach((ev, i) => {
+    if (ev.t === 'e') {
+      if (darts.length === 0) {
+        miss(3);
+        out.zeroTurns[cur]++;
+      } else if (darts.length === 3 && darts.every((n) => n === 0)) out.zeroTurns[cur]++;
+      darts = [];
+      cur = (cur + 1) % N;
+      return;
+    }
+    if (darts.length >= 3) return;
+    darts.push(ev.n);
+    if (ev.n === 0) miss(1);
+    else run[cur] = 0;
+    if (cfg.mode === 'cut' && ev.n > 0) {
+      const d = compute(cfg, events.slice(0, i + 1)).darts.at(-1);
+      if (d) out.given[cur] += d.gain.reduce((a, [, pts]) => a + pts, 0);
+    }
+  });
+  return out;
+}

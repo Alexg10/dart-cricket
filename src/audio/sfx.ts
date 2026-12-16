@@ -128,6 +128,36 @@ export const snd = {
     [[523, 659, 784], [587, 740, 880], [659, 831, 988], [784, 988, 1175, 1568]].forEach((chord, i) =>
       chord.forEach((f) => tone('sawtooth', f, f, i === 3 ? 1.2 : 0.2, 0.05, d + i * 0.17, 0.01)),
     ),
+  /** « Ha ha ha » : trois éclats qui descendent. */
+  laugh: (d = 0) => {
+    for (let i = 0; i < 5; i++) {
+      tone('sawtooth', 560 - i * 45, 400 - i * 40, 0.09, 0.1, d + i * 0.14, 0.01);
+      hiss(0.07, 0.1, 'bandpass', 1800 - i * 150, 900, d + i * 0.14, 0.005, 1.2);
+    }
+  },
+  /** Le « wah wah wah wahhh » du trombone triste. */
+  trombone: (d = 0) => {
+    [[233, 0], [220, 0.4], [208, 0.8]].forEach(([f, t]) => tone('sawtooth', f, f * 0.97, 0.34, 0.12, d + t, 0.04));
+    tone('sawtooth', 196, 140, 1.2, 0.13, d + 1.2, 0.04);
+    tone('sawtooth', 98, 70, 1.2, 0.07, d + 1.2, 0.04);
+  },
+  siren: (d = 0) => {
+    for (let i = 0; i < 3; i++) {
+      tone('square', 620, 1100, 0.4, 0.07, d + i * 0.8);
+      tone('square', 1100, 620, 0.4, 0.07, d + i * 0.8 + 0.4);
+    }
+  },
+  chicken: (d = 0) => {
+    for (let i = 0; i < 5; i++) tone('sawtooth', 780 + Math.random() * 200, 330, 0.08, 0.1, d + i * 0.11, 0.008);
+  },
+  fart: (d = 0) => {
+    tone('sawtooth', 120, 48, 0.45, 0.2, d, 0.01);
+    hiss(0.4, 0.12, 'lowpass', 600, 120, d);
+  },
+  boo: (d = 0) => {
+    tone('sawtooth', 190, 110, 0.9, 0.1, d, 0.15);
+    tone('sawtooth', 205, 120, 0.9, 0.08, d, 0.15);
+  },
   power: (d = 0) => {
     tone('square', 220, 880, 0.22, 0.06, d);
     tone('triangle', 440, 1760, 0.22, 0.06, d + 0.05);

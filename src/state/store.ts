@@ -1,10 +1,14 @@
-import { compute, type Config, type GameEvent, type GameState, type Mode } from '../game/rules.ts';
+import { compute, lastPlaces, type Config, type GameEvent, type GameState, type Mode } from '../game/rules.ts';
 
 export interface Setup {
   count: number;
   names: string[];
   mode: Mode;
   sound: boolean;
+  /** 0 = coupé, 1 = chambrage, 2 = sans filtre (insultes) */
+  trash: 0 | 1 | 2;
+  /** Messages « tournée / shot » de temps en temps */
+  drinks: boolean;
 }
 
 export interface Game {
@@ -12,12 +16,21 @@ export interface Game {
   events: GameEvent[];
   redo: GameEvent[];
   view?: 'setup' | 'game';
+  /** Parties terminées de la série en cours (revanches enchaînées) */
+  history: { winner: number; last: number[] }[];
+  /** Joueurs chambrés au lancement de la revanche : clown jusqu'à la fin de leur premier tour */
+  handicap: number[];
+}
+
+export interface Rematch {
+  winner: number;
+  last: number[];
 }
 
 const KEY = 'cricket-arcade-v3';
 
-export const game: Game = { cfg: null, events: [], redo: [] };
-export const setup: Setup = { count: 3, names: ['', '', '', '', '', ''], mode: 'cut', sound: true };
+export const game: Game = { cfg: null, events: [], redo: [], history: [], handicap: [] };
+export const setup: Setup = { count: 3, names: ['', '', '', '', '', ''], mode: 'cut', sound: true, trash: 2, drinks: true };
 
 export function load() {
   try {
@@ -63,15 +76,29 @@ export function startGame(players: string[], mode: Mode) {
   game.cfg = { players, mode };
   game.events = [];
   game.redo = [];
+  game.history = [];
+  game.handicap = [];
   game.view = 'game';
   save();
 }
 
-export function restart() {
+/**
+ * Relance avec les mêmes joueurs. Si la partie était finie, elle entre dans la série
+ * et on renvoie qui a gagné et qui finit dernier (pour chambrer avant le lancement).
+ */
+export function restart(): Rematch | null {
+  let re: Rematch | null = null;
+  const st = game.cfg && game.events.length ? state() : null;
+  if (game.cfg && st && st.winner >= 0) {
+    re = { winner: st.winner, last: lastPlaces(st, game.cfg.mode) };
+    game.history.push(re);
+  }
+  game.handicap = re?.last ?? [];
   game.events = [];
   game.redo = [];
   game.view = 'game';
   save();
+  return re;
 }
 
 export const playerNames = () =>
