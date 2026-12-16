@@ -87,18 +87,18 @@
 }
 
 .start {
-  height:60px;
-  border-radius:12px;
+  height:130px;
+  border-radius:14px;
   background:linear-gradient(90deg,#0b6b2a,#13923c);
-  font:900 1.7rem/1 "Saira Extra Condensed",sans-serif;
+  font:900 3.2rem/1 "Saira Extra Condensed",sans-serif;
   margin-top:auto;
 }
 
 .resume {
-  height:50px;
-  border-radius:12px;
+  height:80px;
+  border-radius:14px;
   border:1px solid var(--cyan);
   color:var(--cyan);
-  font-size:1.1rem;
+  font-size:1.6rem;
   font-weight:700;
 }

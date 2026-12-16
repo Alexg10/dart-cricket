@@ -33,7 +33,7 @@ function renderSetup() {
   <main class="setup">
     ${ongoing ? '<button class="resume" data-a="resume">Reprendre la partie en cours</button>' : ''}
     <section><h2>Nombre de joueurs</h2>
-      ${seg('count', [2, 3, 4].map((c) => [String(c), String(c), c === n]))}
+      ${seg('count', [2, 3, 4, 5, 6].map((c) => [String(c), String(c), c === n]))}
       <div class="names">${Array.from({ length: n }, (_, i) =>
         `<label><span>${i + 1}</span><input data-i="${i}" maxlength="14" placeholder="Joueur ${i + 1}" value="${esc(setup.names[i] ?? '')}" autocomplete="off"></label>`).join('')}</div>
       <button class="ghost" data-a="shuffle">Mélanger l'ordre de passage</button>
@@ -62,7 +62,7 @@ function renderGame() {
   const st = state();
   const cfg = game.cfg!;
   const { marks, scores, cur, round, darts, winner, N } = st;
-  // À 2 joueurs, les numéros sont au centre ; à 3-4, à gauche.
+  // À 2 joueurs, les numéros sont au centre ; à 3-6, à gauche.
   const cols = N === 2 ? 'minmax(0,1fr) 76px minmax(0,1fr)' : `64px repeat(${N},minmax(0,1fr))`;
   const order: (number | 'n')[] = N === 2 ? [0, 'n', 1] : ['n', ...Array(N).keys()];
   const best = cfg.mode === 'cut' ? Math.min(...scores) : Math.max(...scores);
@@ -102,7 +102,7 @@ function renderGame() {
     <button class="icon" data-a="undo" aria-label="Annuler" ${dis(!game.events.length)}>${icons.undo}</button>
     <button class="icon" data-a="redo" aria-label="Rétablir" ${dis(!game.redo.length)}>${icons.redo}</button>
   </header>
-  <div class="board" style="grid-template-columns:${cols};--d:-${phase}ms">${grid}</div>
+  <div class="board${N > 4 ? ' dense' : ''}" style="grid-template-columns:${cols};--n:${N};--d:-${phase}ms">${grid}</div>
   <div class="turn"><div class="who">${esc(cfg.players[cur])}</div>${slots}</div>
   <div class="pad">
     ${num(20)}${num(19)}${num(18)}${num(17)}
