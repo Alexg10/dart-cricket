@@ -67,8 +67,8 @@ let PAL: Record<PaletteName, Palette>;
 let SMOKE: HTMLCanvasElement;
 let GLOW: HTMLCanvasElement;
 const CONFETTI = [
-  ['#38d9ff', '#1b8fb0'], ['#ffb938', '#b8780a'], ['#3ddc84', '#1f9a58'], ['#ff5d73', '#b02b45'],
-  ['#ffffff', '#b5b9c9'], ['#9a7bff', '#5f45c0'], ['#ff5fd2', '#a8208a'], ['#ffe28a', '#c09a2a'],
+  ['#a8f0ff', '#5fb6c8'], ['#f5dc4a', '#b89c18'], ['#7fe0a0', '#3f9a62'], ['#ff8a7a', '#c04c3e'],
+  ['#ffffff', '#b5b5b5'], ['#c69bff', '#7d55c0'], ['#ff9f1a', '#b86a00'], ['#ff4fd8', '#a8208a'],
 ];
 
 function resize() {
@@ -85,13 +85,13 @@ export function initParticles(canvas: HTMLCanvasElement, overlay: HTMLElement) {
   cx = canvas.getContext('2d')!;
   layer = overlay;
   PAL = {
-    fire: ramp([[255, 250, 235], [255, 214, 140], [255, 130, 90], [255, 60, 120], [150, 40, 190], [40, 20, 110]]),
-    gold: ramp([[255, 255, 255], [255, 246, 200], [255, 214, 100], [255, 160, 50], [190, 90, 30], [60, 25, 20]]),
-    red: ramp([[255, 235, 240], [255, 130, 160], [255, 50, 100], [190, 15, 80], [90, 5, 60], [30, 0, 30]]),
-    neon: ramp([[255, 255, 255], [190, 255, 245], [60, 235, 215], [60, 140, 255], [140, 90, 255], [50, 15, 130]]),
+    fire: ramp([[255, 255, 235], [255, 236, 160], [255, 196, 70], [255, 132, 25], [235, 72, 12], [170, 28, 6], [70, 8, 4]]),
+    gold: ramp([[255, 255, 255], [255, 246, 190], [255, 214, 90], [255, 170, 30], [200, 110, 10], [110, 50, 5], [40, 15, 0]]),
+    red: ramp([[255, 240, 240], [255, 160, 150], [255, 70, 60], [220, 20, 30], [140, 0, 20], [60, 0, 10]]),
+    neon: ramp([[255, 255, 255], [190, 250, 255], [70, 210, 255], [40, 110, 255], [150, 40, 230], [70, 0, 110]]),
   };
-  SMOKE = sprite([[0, 'rgba(8,9,16,.7)'], [1, 'rgba(8,9,16,0)']]);
-  GLOW = sprite([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(235,240,255,.8)'], [1, 'rgba(140,160,255,0)']]);
+  SMOKE = sprite([[0, 'rgba(14,11,10,.7)'], [1, 'rgba(14,11,10,0)']]);
+  GLOW = sprite([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,235,190,.8)'], [1, 'rgba(255,150,60,0)']]);
   addEventListener('resize', resize);
   resize();
 }
@@ -376,7 +376,7 @@ function tick(now: number) {
   for (const e of E) {
     for (let n = e.rate * k; n > 0; n -= 1) {
       if (Math.random() < n) {
-        P.push({ k: 'f', x: e.x + rnd(0, e.w), y: e.y + rnd(-6, 6), vx: rnd(-0.5, 0.5), vy: rnd(-3.8, -1.7) * e.sz, r: rnd(10, 22) * e.sz, l: 1, d: rnd(0.017, 0.03), pal: e.pal, t: rnd(0, 6), sm: false });
+        P.push({ k: 'f', x: e.x + rnd(0, e.w), y: e.y + rnd(-6, 6), vx: rnd(-0.5, 0.5), vy: rnd(-3.8, -1.7) * e.sz, r: rnd(10, 22) * e.sz, l: 1, d: rnd(0.017, 0.03), pal: e.pal, t: rnd(0, 6), sm: Math.random() < 0.12 });
       }
     }
   }

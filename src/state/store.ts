@@ -17,7 +17,7 @@ export interface Game {
 const KEY = 'cricket-arcade-v3';
 
 export const game: Game = { cfg: null, events: [], redo: [] };
-export const setup: Setup = { count: 3, names: ['', '', '', '', '', ''], mode: 'cut', sound: true };
+export const setup: Setup = { count: 3, names: ['', '', '', ''], mode: 'cut', sound: true };
 
 export function load() {
   try {

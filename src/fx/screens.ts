@@ -1,7 +1,6 @@
 /**
- * Écrans cinématiques en HTML/CSS par-dessus le jeu : titre qui claque lettre par lettre,
- * ondes de choc, bandeaux de ligne, flash, tremblement, textes flottants.
- * Les styles sont dans styles/fx.css.
+ * Écrans cinématiques en HTML/CSS par-dessus le jeu : titre chromé 3D, bandeaux en biais,
+ * flash, tremblement d'écran, textes flottants. Les styles sont dans styles/fx.css.
  */
 import { REDUCED_MOTION, esc, rnd } from '../utils.ts';
 import { viewport } from './particles.ts';
@@ -29,25 +28,9 @@ export function shake(power = 10, ms = 500) {
   const frames: Keyframe[] = [];
   for (let i = 0; i <= 12; i++) {
     const f = 1 - i / 12;
-    frames.push({ transform: i === 12 ? 'none' : `translate(${rnd(-power, power) * f}px,${rnd(-power, power) * f}px) scale(${1 + 0.035 * f})` });
+    frames.push({ transform: i === 12 ? 'none' : `translate(${rnd(-power, power) * f}px,${rnd(-power, power) * f}px) scale(${1 + 0.04 * f})` });
   }
   app.animate(frames, { duration: ms, easing: 'linear' });
-}
-
-/** Coup de zoom sec, sans tremblement : pour les petits impacts. */
-export function punch(scale = 1.03, ms = 360) {
-  if (REDUCED_MOTION) return;
-  app.animate([{ transform: `scale(${scale})` }, { transform: 'scale(1)' }], { duration: ms, easing: 'cubic-bezier(.16,1,.3,1)' });
-}
-
-/** Onde de choc qui s'élargit depuis un point de l'écran. `rgb` = « r,g,b ». */
-export function shock(x: number, y: number, rgb: string, scale = 8) {
-  if (REDUCED_MOTION) return;
-  const el = document.createElement('i');
-  el.className = 'shock';
-  el.style.cssText = `--x:${x}px;--y:${y}px;--c:${rgb};--s:${scale}`;
-  bands.append(el);
-  setTimeout(() => el.remove(), 900);
 }
 
 export interface CineOpts {
@@ -64,28 +47,20 @@ export function cine(o: CineOpts) {
   if (REDUCED_MOTION) return;
   const { W } = viewport();
   const dur = o.dur ?? 1600;
-  const words = o.big.split(' ').filter(Boolean);
-  const total = words.join('').length;
-  const longest = Math.max(...words.map((w) => w.length));
-  const maxW = Math.min(W, 600) * 0.9;
-  // Le titre tient sur une ligne s'il reste lisible, sinon un mot par ligne.
-  const oneLine = maxW / (total * 0.9 + (words.length - 1) * 0.4);
-  const fs = Math.min(112, oneLine >= 54 ? oneLine : maxW / (longest * 0.9));
-  let i = 0;
-  const title = words.map((w) => `<span class="w">${[...w].map((c) => `<span class="ch" style="--i:${i++}">${esc(c)}</span>`).join('')}</span>`).join('');
-
+  const big = esc(o.big);
+  const fs = Math.min(150, (W * 0.9) / (o.big.length * 0.46));
   const el = document.createElement('div');
   el.className = `cine ${o.tone ?? 't-fire'}`;
   el.style.setProperty('--dur', `${dur}ms`);
   el.innerHTML = `${o.dim ? '<i class="dim"></i>' : ''}${o.rays ? '<i class="rays"></i>' : ''}
-    <i class="wave"></i><i class="wave w2"></i><i class="wave w3"></i><i class="sweep"></i>
-    <div class="ttl" role="img" aria-label="${esc(o.big)}" style="--fs:${fs}px">${title}</div>
+    <i class="st"></i><i class="st s2"></i><i class="st s3"></i>
+    <div class="ttl" style="font-size:${fs}px"><span class="ex">${big}</span><span class="fr">${big}</span><span class="gl r">${big}</span><span class="gl c">${big}</span></div>
     ${o.sub ? `<div class="sub">${esc(o.sub)}</div>` : ''}`;
   stage.replaceChildren(el);
-  // Filet de sécurité : un mot plus large que l'écran est réduit (polices et longueurs variables).
-  const ttl = el.querySelector<HTMLElement>('.ttl')!;
-  const widest = Math.max(...[...ttl.querySelectorAll<HTMLElement>('.w')].map((w) => w.offsetWidth));
-  if (widest > maxW) ttl.style.setProperty('--fs', `${(fs * maxW) / widest}px`);
+  // Réduit le titre s'il dépasse de l'écran (polices et longueurs variables).
+  const title = el.querySelector<HTMLElement>('.ttl')!;
+  const max = Math.min(W, 600) * 0.84;
+  if (title.offsetWidth > max) title.style.fontSize = `${(fs * max) / title.offsetWidth}px`;
   setTimeout(() => el.remove(), dur + 80);
 }
 
@@ -98,7 +73,7 @@ export interface BandOpts {
   dur?: number;
 }
 
-/** Bandeau de verre sombre qui balaie une ligne de la grille (« 20 FERMÉ », « À toi… »). */
+/** Bandeau en biais qui balaie une ligne de la grille (« 20 FERMÉ », « À toi… »). */
 export function band(o: BandOpts) {
   if (REDUCED_MOTION) return;
   const dur = o.dur ?? 1000;
@@ -119,16 +94,16 @@ export function floatText(x: number, y: number, text: string, cls: string) {
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
   bands.append(el);
-  setTimeout(() => el.remove(), 1450);
+  setTimeout(() => el.remove(), 1550);
 }
 
 /** Fait défiler un nombre affiché jusqu'à sa nouvelle valeur. */
-export function rollNumber(el: Element | null, from: number, to: number, ms = 600) {
+export function rollNumber(el: Element | null, from: number, to: number, ms = 500) {
   if (!el) return;
   const t0 = performance.now();
   const step = (t: number) => {
     const f = Math.min(1, (t - t0) / ms);
-    el.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - f, 4))));
+    el.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - f, 3))));
     if (f < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);

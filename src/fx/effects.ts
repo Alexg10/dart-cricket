@@ -4,11 +4,10 @@
 import { snd } from '../audio/sfx.ts';
 import type { Award, Dart, GameState } from '../game/rules.ts';
 import { game } from '../state/store.ts';
-import { playerColor } from '../ui/colors.ts';
 import { toast } from '../ui/toast.ts';
 import { $, REDUCED_MOTION, buzz, center } from '../utils.ts';
 import { confetti, confettiRain, fire, fireWall, fireworks, projectile, ring, slowMo, sparks, viewport } from './particles.ts';
-import { band, cine, flash, floatText, punch, rollNumber, shake, shock } from './screens.ts';
+import { band, cine, flash, floatText, rollNumber, shake } from './screens.ts';
 
 export interface DartFx {
   n: number;
@@ -39,21 +38,16 @@ export function dartFx(o: DartFx) {
   const { W, H } = viewport();
   const [x0, y0, r] = center(cell);
   const bigScreenLater = !!o.award || o.won;
-  const pcol = playerColor(player);
 
   litTargets(cell, o);
 
   if (m === 1) {
     snd.hit();
-    ring(x0, y0, { v: 3.2, w: 3, d: 0.07, col: pcol.rgb });
-    punch(1.008, 240);
     buzz(12);
   } else if (m === 2 && n !== 25) {
     snd.dbl();
-    ring(x0, y0, { v: 9, w: 6, col: pcol.rgb });
-    shock(x0, y0, pcol.rgb, 5);
-    punch(1.018, 300);
-    sparks(x0, y0, 28, { min: 3, max: 9, h: pcol.hue, L: 72 });
+    ring(x0, y0, { v: 9, w: 6, col: '168,240,255' });
+    sparks(x0, y0, 28, { min: 3, max: 9, h: 195, L: 72 });
     floatText(x0, r.top, '×2', 'x2');
     buzz(22);
   } else if (m === 2 && n === 25) {
@@ -63,7 +57,6 @@ export function dartFx(o: DartFx) {
     snd.shimmer(0.15);
     flash('rgba(120,220,255,.8)', 300);
     shake(10, 500);
-    shock(x0, y0, '120,220,255', 14);
     ring(x0, y0, { v: 22, w: 10, col: '120,220,255', d: 0.025 });
     sparks(x0, y0, 60, { min: 4, max: 15, h: 200, L: 70, w: 2.6 });
     if (!bigScreenLater) cine({ big: 'BULL', sub: 'Dans le mille', tone: 't-neon', rays: true, dur: 2600 });
@@ -80,17 +73,15 @@ export function dartFx(o: DartFx) {
     snd.crackle(0.1, 18);
     snd.shimmer(0.3);
     buzz([40, 40, 110]);
-    shock(x0, y0, '255,170,60', 16);
-    shock(x0, y0, pcol.rgb, 10);
     ring(x0, y0, { v: 26, w: 12, d: 0.022 });
-    ring(x0, y0, { v: 16, w: 5, d: 0.03, col: pcol.rgb });
+    ring(x0, y0, { v: 16, w: 5, d: 0.03, col: '255,170,60' });
     sparks(x0, y0, 70, { dir: -Math.PI / 2, spread: 1.2, min: 6, max: 18, h: 36, L: 66, w: 2.6 });
     floatText(x0, r.top, '×3', 'x3');
     fireWall('fire', 1700, 1.7);
     if (!bigScreenLater) cine({ big: 'TRIPLE', sub: String(n), tone: 't-fire', rays: true, dim: true, dur: 2800 });
   }
 
-  if (o.closed) setTimeout(() => closedFx(n, m, x0, y0, r, cell), m === 3 ? 160 : 60);
+  if (o.closed) setTimeout(() => closedFx(n, m, x0, y0, r), m === 3 ? 160 : 60);
   if (o.dead) setTimeout(() => deadFx(n), o.closed ? 420 : 80);
   if (o.dart.gain.length) pointsFx(o, x0, y0);
   if (o.award && !o.won) setTimeout(() => awardFx(o.award!), m === 3 ? 120 : 60);
@@ -100,15 +91,14 @@ export function dartFx(o: DartFx) {
 function litTargets(cell: Element, o: DartFx) {
   const feux = cell.querySelectorAll('.feu');
   for (let i = o.before; i < Math.min(3, o.after); i++) {
-    const f = feux.length === 1 ? feux[0] : feux[i];
+    const f = feux[i];
     if (!f) continue;
     const [fx, fy] = center(f);
     const closing = o.closed && i === 2;
     setTimeout(() => {
       f.classList.add('pop');
-      const pc = playerColor(o.player);
-      ring(fx, fy, { v: 4.5, d: 0.06, w: 4, col: closing ? '255,255,255' : pc.rgb });
-      sparks(fx, fy, 12, { min: 1.5, max: 5, g: 0.15, dmin: 0.03, dmax: 0.05, h: pc.hue, L: closing ? 90 : 75, w: 1.6 });
+      ring(fx, fy, { v: 4.5, d: 0.06, w: 4, col: closing ? '130,255,170' : '168,240,255' });
+      sparks(fx, fy, 12, { min: 1.5, max: 5, g: 0.15, dmin: 0.03, dmax: 0.05, h: closing ? 140 : 192, L: 75, w: 1.6 });
     }, (i - o.before) * 75);
   }
 }
@@ -120,9 +110,7 @@ function rowOf(n: number) {
   return { y, rect, board };
 }
 
-function closedFx(n: number, m: number, x0: number, y0: number, cellRect: DOMRect, cell: Element) {
-  cell.classList.add('flare');
-  shock(x0, y0, '255,255,255', 6);
+function closedFx(n: number, m: number, x0: number, y0: number, cellRect: DOMRect) {
   snd.shimmer();
   if (m !== 3) snd.whoosh();
   const { y, rect, board } = rowOf(n);
@@ -154,11 +142,9 @@ function pointsFx(o: DartFx, x0: number, y0: number) {
     const [tx, ty] = center(card);
     projectile(x0, y0, tx, ty, `+${pts}`, !cut, () => {
       card.classList.remove('hit');
-      (card as HTMLElement).style.setProperty('--hc', cut ? '255,93,115' : '255,185,56');
       void (card as HTMLElement).offsetWidth;
       card.classList.add('hit');
-      shock(tx, ty, cut ? '255,93,115' : '255,185,56', 5);
-      ring(tx, ty, { v: 8, w: 5, col: cut ? '255,93,115' : '255,210,80' });
+      ring(tx, ty, { v: 8, w: 5, col: cut ? '255,80,60' : '255,210,80' });
       sparks(tx, ty, 26, { min: 2, max: 8, h: cut ? 6 : 42, L: 60 });
       snd.thud();
       rollNumber(score, o.oldScores[q], o.newScores[q]);

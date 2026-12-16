@@ -1,6 +1,6 @@
 # Cricket Arcade
 
-Marqueur de score pour le **cricket aux fléchettes**, de 2 à 6 joueurs, avec des animations
+Marqueur de score pour le **cricket aux fléchettes**, de 2 à 4 joueurs, avec des animations
 façon borne d'arcade : triples en lettres chromées, flammes, étincelles, feux d'artifice,
 bandeaux en biais, récompenses de tour (5 à 9 marks, White Horse, Hat trick…) et sons synthétisés.
 

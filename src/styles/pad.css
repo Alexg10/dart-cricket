@@ -2,170 +2,108 @@
   display:flex;
   align-items:center;
   gap:8px;
-  padding:6px 12px 8px;
+  padding:8px 10px 6px;
   flex:none;
 }
 
 .turn .who {
-  flex:1;
-  display:flex;
-  align-items:center;
-  gap:8px;
-  font:700 1.05rem/1.1 var(--ui);
+  font-weight:700;
+  color:var(--cyan);
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
-}
-
-.turn .who::before {
-  content:"";
-  flex:none;
-  width:10px;
-  height:10px;
-  border-radius:50%;
-  background:var(--pc);
-  box-shadow:0 0 12px var(--pc);
+  flex:1;
 }
 
 .slot {
-  width:62px;
+  width:64px;
   height:42px;
-  border-radius:14px;
-  background:var(--surf);
-  border:1px solid var(--line);
+  border-radius:8px;
+  background:#101010;
+  border:1px solid #3a3a3a;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  font:700 1.2rem/1 var(--ui);
-  color:var(--dim);
+  font:900 1.25rem/1 "Saira Extra Condensed",sans-serif;
 }
 
 .slot.f {
-  border-color:color-mix(in srgb,var(--pc) 70%,transparent);
-  background:color-mix(in srgb,var(--pc) 14%,transparent);
-  color:var(--ink);
-}
-
-.slot.new {
-  animation:slotIn .5s var(--spring);
-}
-
-@keyframes slotIn {
-  0% {
-    transform:translateY(-14px) scale(.6);
-    opacity:0;
-  }
+  border-color:var(--cyan);
+  color:var(--cyan);
 }
 
 .slot.t3 {
-  border-color:var(--amber);
-  background:rgba(255,185,56,.16);
-  color:#ffd98a;
-  box-shadow:0 0 18px -4px rgba(255,185,56,.6);
+  border-color:#ff9f1a;
+  color:#ffc04a;
+  box-shadow:0 0 10px rgba(255,140,20,.45) inset;
 }
 
 .slot.miss {
-  color:var(--muted);
-  border-color:var(--line);
-  background:var(--surf);
+  color:#888;
+  border-color:#555;
 }
 
 .slot i {
-  font:600 .68rem/1 var(--ui);
-  color:#ffd98a;
-  margin-top:3px;
+  font:500 .7rem/1 "Barlow Semi Condensed",sans-serif;
+  color:#ff8a7a;
+  margin-top:2px;
   font-style:normal;
 }
 
 .pad {
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:8px;
-  padding:2px 12px 12px;
+  gap:7px;
+  padding:4px 10px 10px;
   flex:none;
 }
 
 .pad button {
   height:clamp(48px,7.2dvh,62px);
-  border-radius:18px;
-  background:var(--surf);
-  border:1px solid var(--line);
-  font:600 1.6rem/1 var(--ui);
-  font-variant-numeric:tabular-nums;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
-  transition:transform .4s var(--spring),background .15s,border-color .15s,box-shadow .2s;
+  border-radius:10px;
+  background:var(--key);
+  font:700 1.7rem/1 "Saira Extra Condensed",sans-serif;
+  box-shadow:0 3px 0 #2b2b2b;
 }
 
 .pad button:active {
-  transform:scale(.9);
-  background:var(--surf2);
-  border-color:color-mix(in srgb,var(--pc) 60%,transparent);
-  box-shadow:0 0 22px -4px var(--pc);
-  transition-duration:.08s;
+  filter:brightness(1.35);
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #2b2b2b;
 }
 
 .pad button:disabled {
-  opacity:.28;
+  opacity:.3;
 }
 
-.pad .mod,
-.pad .miss {
-  font-size:1.05rem;
-  font-weight:600;
-  color:#cfd3e2;
+.pad .mod {
+  background:var(--key2);
+  color:#ccc;
+  font-size:1.3rem;
 }
 
 .pad .mod.on {
-  background:var(--ink);
-  border-color:var(--ink);
-  color:#0a0b10;
-  box-shadow:0 8px 24px -8px rgba(255,255,255,.6);
+  background:linear-gradient(180deg,#ffe36a,#f5b800);
+  color:#222;
 }
 
-.pad .miss svg {
-  width:26px;
-  height:26px;
-  stroke:currentColor;
-  fill:none;
-  stroke-width:1.9;
-  stroke-linecap:round;
-  stroke-linejoin:round;
+.pad .miss {
+  background:var(--key2);
+  font-size:1.3rem;
 }
 
 .pad .enter {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  background:var(--surf);
-  color:var(--ink);
-  font-size:1.05rem;
-  font-weight:700;
+  background:linear-gradient(180deg,#13923c,#0b6b2a);
+  font-size:1.5rem;
 }
 
-.pad .enter svg {
-  width:20px;
-  height:20px;
-  stroke:currentColor;
-  fill:none;
-  stroke-width:2.4;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-}
-
-/* Les 3 fléchettes sont lancées : le bouton prend la couleur du joueur et appelle le clic. */
 .pad .enter.go {
-  background:var(--pc);
-  border-color:var(--pc);
-  color:#07080c;
-  box-shadow:0 10px 28px -8px var(--pc);
-  animation:pulse 1.2s ease-in-out infinite;
+  animation:pulse 1s infinite;
 }
 
 @keyframes pulse {
   50% {
-    box-shadow:0 0 0 5px color-mix(in srgb,var(--pc) 30%,transparent),0 10px 34px -6px var(--pc);
-    transform:scale(1.04);
+    box-shadow:0 0 0 4px rgba(127,224,160,.5);
   }
 }

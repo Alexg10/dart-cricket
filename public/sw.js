@@ -1,7 +1,7 @@
 // Service worker minimal : l'appli marche hors ligne après une première visite.
 // Pages : réseau d'abord (pour recevoir les mises à jour), cache en secours.
 // Fichiers (JS, CSS, polices, icônes) : cache d'abord, mis à jour en arrière-plan.
-const CACHE = 'cricket-arcade-v2';
+const CACHE = 'cricket-arcade-v1';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg'])));
