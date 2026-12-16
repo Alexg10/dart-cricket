@@ -1,0 +1,492 @@
+#fx {
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:40;
+}
+
+#flash {
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:46;
+  opacity:0;
+  mix-blend-mode:screen;
+}
+
+#stage,#bands {
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:44;
+  overflow:hidden;
+}
+
+#bands {
+  z-index:43;
+}
+
+/* Tons des écrans cinématiques : --a et --b sont les deux couleurs, --glow la lueur. */
+.t-fire {
+  --a:255,150,80;
+  --b:255,60,120;
+  --glow:255,110,90;
+}
+
+.t-gold {
+  --a:255,210,90;
+  --b:255,150,40;
+  --glow:255,190,70;
+}
+
+.t-neon {
+  --a:80,230,255;
+  --b:150,110,255;
+  --glow:90,200,255;
+}
+
+.t-red {
+  --a:255,90,115;
+  --b:210,25,75;
+  --glow:255,60,100;
+}
+
+.t-green {
+  --a:90,240,165;
+  --b:60,205,255;
+  --glow:70,230,160;
+}
+
+/* ───── Grand écran central (TRIPLE, VICTOIRE…) ───── */
+.cine {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding-bottom:8vh;
+}
+
+.cine .dim {
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle at 50% 45%,rgba(var(--glow),.2),rgba(3,4,8,.9) 72%);
+  backdrop-filter:blur(7px);
+  -webkit-backdrop-filter:blur(7px);
+  animation:dimA var(--dur) ease forwards;
+}
+
+@keyframes dimA {
+  0% {
+    opacity:0;
+  }
+  6% {
+    opacity:1;
+  }
+  86% {
+    opacity:1;
+  }
+  100% {
+    opacity:0;
+  }
+}
+
+/* Faisceaux fins qui tournent lentement derrière le titre. */
+.cine .rays {
+  position:absolute;
+  left:50%;
+  top:45%;
+  width:220vmax;
+  height:220vmax;
+  margin:-110vmax 0 0 -110vmax;
+  background:repeating-conic-gradient(from 0deg,rgba(var(--a),.4) 0 .7deg,transparent .7deg 9deg);
+  -webkit-mask:radial-gradient(circle,#000 0,transparent 36%);
+  mask:radial-gradient(circle,#000 0,transparent 36%);
+  animation:raysA var(--dur) var(--out) forwards;
+}
+
+@keyframes raysA {
+  0% {
+    opacity:0;
+    transform:scale(.4) rotate(0);
+  }
+  10% {
+    opacity:1;
+  }
+  86% {
+    opacity:.9;
+  }
+  100% {
+    opacity:0;
+    transform:scale(1.1) rotate(38deg);
+  }
+}
+
+/* Ondes de choc qui partent du centre. */
+.cine .wave {
+  position:absolute;
+  left:50%;
+  top:45%;
+  width:30vmin;
+  height:30vmin;
+  margin:-15vmin 0 0 -15vmin;
+  border-radius:50%;
+  border:3px solid rgba(var(--a),.95);
+  box-shadow:0 0 50px rgba(var(--glow),.7),inset 0 0 50px rgba(var(--glow),.45);
+  opacity:0;
+  animation:waveA 1.2s var(--out) both;
+}
+
+.cine .wave.w2 {
+  border-color:rgba(var(--b),.9);
+  animation-delay:.12s;
+}
+
+.cine .wave.w3 {
+  border-width:1px;
+  animation-delay:.26s;
+}
+
+@keyframes waveA {
+  0% {
+    opacity:1;
+    transform:scale(.15);
+  }
+  100% {
+    opacity:0;
+    transform:scale(7);
+  }
+}
+
+/* Trait de lumière horizontal qui traverse l'écran à l'impact. */
+.cine .sweep {
+  position:absolute;
+  left:0;
+  right:0;
+  top:45%;
+  height:3px;
+  margin-top:-1px;
+  background:linear-gradient(90deg,transparent,#fff 50%,transparent);
+  box-shadow:0 0 40px 8px rgba(var(--glow),.85);
+  transform:scaleX(0);
+  opacity:0;
+  animation:sweepA 1s var(--out) both;
+}
+
+@keyframes sweepA {
+  0% {
+    transform:scaleX(0);
+    opacity:1;
+  }
+  35% {
+    transform:scaleX(1);
+    opacity:1;
+  }
+  100% {
+    transform:scaleX(1.2);
+    opacity:0;
+  }
+}
+
+.ttl {
+  position:relative;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:.05em .34em;
+  max-width:94vw;
+  font:900 var(--fs,80px)/1.04 var(--display);
+  letter-spacing:-.02em;
+  text-align:center;
+  color:#fff;
+  perspective:700px;
+  animation:ttlA var(--dur) linear forwards;
+}
+
+.ttl .w {
+  display:inline-flex;
+  white-space:nowrap;
+}
+
+.ttl .ch {
+  display:inline-block;
+  opacity:0;
+  animation:chIn .75s var(--out) both;
+  animation-delay:calc(var(--i) * 40ms + 70ms);
+}
+
+/* Entrée : flou, séparation rouge/cyan (aberration chromatique), puis la lettre se pose. */
+@keyframes chIn {
+  0% {
+    opacity:0;
+    transform:translateY(.55em) scale(1.9) rotateX(55deg);
+    filter:blur(18px);
+    text-shadow:-.09em 0 #ff2a6d,.09em 0 #05d9e8;
+  }
+  45% {
+    opacity:1;
+    text-shadow:-.04em 0 #ff2a6d,.04em 0 #05d9e8;
+  }
+  70% {
+    transform:translateY(-.04em) scale(.97);
+    filter:blur(0);
+  }
+  100% {
+    opacity:1;
+    transform:none;
+    filter:blur(0);
+    text-shadow:0 0 .35em rgba(var(--glow),.8),0 .06em .5em rgba(0,0,0,.55);
+  }
+}
+
+/* Le titre avance lentement vers l'écran, puis s'évapore. */
+@keyframes ttlA {
+  0% {
+    transform:scale(.94);
+  }
+  84% {
+    transform:scale(1.05);
+    opacity:1;
+    filter:blur(0);
+  }
+  100% {
+    transform:scale(1.45);
+    opacity:0;
+    filter:blur(18px);
+  }
+}
+
+.cine .sub {
+  position:relative;
+  margin-top:clamp(16px,3.2vh,28px);
+  padding:.62em 1.3em;
+  border-radius:999px;
+  font:700 clamp(.95rem,4.6vw,1.35rem)/1 var(--ui);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#fff;
+  background:rgba(8,10,18,.6);
+  border:1px solid rgba(var(--a),.75);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 14px 44px -10px rgba(var(--glow),.85),inset 0 0 22px -8px rgba(var(--a),.55);
+  white-space:nowrap;
+  max-width:92vw;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  animation:subA var(--dur) var(--out) forwards;
+}
+
+@keyframes subA {
+  0%,12% {
+    opacity:0;
+    transform:translateY(26px) scale(.85);
+    filter:blur(8px);
+  }
+  22% {
+    opacity:1;
+    transform:none;
+    filter:blur(0);
+  }
+  84% {
+    opacity:1;
+    transform:translateY(-2px);
+  }
+  100% {
+    opacity:0;
+    transform:translateY(-16px) scale(1.06);
+  }
+}
+
+/* ───── Bandeau de ligne (« 20 FERMÉ », « À toi… ») ───── */
+.rb {
+  position:absolute;
+  left:0;
+  right:0;
+  top:var(--y);
+  height:var(--h);
+  transform:translateY(-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  background:linear-gradient(90deg,transparent,rgba(6,8,14,.86) 12%,rgba(6,8,14,.86) 88%,transparent);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  animation:rbA var(--dur) cubic-bezier(.7,0,.2,1) forwards;
+}
+
+@keyframes rbA {
+  0% {
+    clip-path:inset(0 100% 0 0);
+  }
+  14% {
+    clip-path:inset(0 0 0 0);
+  }
+  86% {
+    clip-path:inset(0 0 0 0);
+  }
+  100% {
+    clip-path:inset(0 0 0 100%);
+  }
+}
+
+.rb::before,
+.rb::after {
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  height:2px;
+  background:linear-gradient(90deg,transparent,rgba(var(--a),1) 20%,rgba(var(--b),1) 80%,transparent);
+  box-shadow:0 0 18px rgba(var(--glow),.9);
+}
+
+.rb::before {
+  top:0;
+}
+
+.rb::after {
+  bottom:0;
+}
+
+.rb b {
+  position:relative;
+  max-width:94vw;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font:700 clamp(1.5rem,7.5vw,2.4rem)/1 var(--ui);
+  text-transform:uppercase;
+  color:#fff;
+  white-space:nowrap;
+  text-shadow:0 0 22px rgba(var(--glow),.85);
+  animation:rbT var(--dur) var(--out) forwards;
+}
+
+.rb em {
+  position:relative;
+  max-width:94vw;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font:600 .95rem/1.2 var(--ui);
+  font-style:normal;
+  letter-spacing:.04em;
+  color:rgb(var(--a));
+  animation:rbT var(--dur) var(--out) forwards;
+  animation-delay:70ms;
+}
+
+@keyframes rbT {
+  0%,5% {
+    opacity:0;
+    letter-spacing:.5em;
+    transform:translateX(-8vw);
+  }
+  20% {
+    opacity:1;
+    letter-spacing:.06em;
+    transform:none;
+  }
+  86% {
+    opacity:1;
+    letter-spacing:.09em;
+  }
+  100% {
+    opacity:0;
+    letter-spacing:.14em;
+    transform:translateX(6vw);
+  }
+}
+
+/* ───── Onde de choc posée sur la case touchée ───── */
+.shock {
+  position:absolute;
+  left:var(--x);
+  top:var(--y);
+  width:80px;
+  height:80px;
+  margin:-40px 0 0 -40px;
+  border-radius:50%;
+  border:2px solid rgba(var(--c),.95);
+  box-shadow:0 0 36px rgba(var(--c),.8),inset 0 0 28px rgba(var(--c),.5);
+  animation:shockA .8s var(--out) forwards;
+}
+
+@keyframes shockA {
+  0% {
+    transform:scale(.2);
+    opacity:1;
+  }
+  100% {
+    transform:scale(var(--s,8));
+    opacity:0;
+  }
+}
+
+/* ───── Textes flottants ───── */
+.ft {
+  position:absolute;
+  left:0;
+  top:0;
+  font:700 2rem/1 var(--ui);
+  letter-spacing:-.02em;
+  color:#fff;
+  transform:translate(-50%,-50%);
+  animation:ftA 1.4s var(--out) forwards;
+  white-space:nowrap;
+}
+
+.ft.x2 {
+  color:#bff4ff;
+  text-shadow:0 0 18px #38d9ff,0 0 4px rgba(56,217,255,.8);
+}
+
+.ft.x3 {
+  color:#fff0c4;
+  text-shadow:0 0 22px #ffb938,0 0 4px rgba(255,185,56,.9);
+  font-size:2.8rem;
+  font-weight:900;
+}
+
+@keyframes ftA {
+  0% {
+    opacity:0;
+    transform:translate(-50%,-20%) scale(.3);
+  }
+  14% {
+    opacity:1;
+    transform:translate(-50%,-90%) scale(1.35);
+  }
+  30% {
+    transform:translate(-50%,-105%) scale(1);
+  }
+  72% {
+    opacity:1;
+  }
+  100% {
+    opacity:0;
+    transform:translate(-50%,-210%) scale(1);
+  }
+}
+
+/* Points qui volent vers la carte d'un joueur */
+.proj {
+  position:absolute;
+  left:0;
+  top:0;
+  font:700 1.7rem/1 var(--ui);
+  color:#fff;
+  letter-spacing:-.02em;
+  text-shadow:0 0 14px #ff5d73,0 0 28px #ff5d73;
+  white-space:nowrap;
+  will-change:transform;
+}
+
+.proj.gold {
+  text-shadow:0 0 14px #ffb938,0 0 28px #ffb938;
+}

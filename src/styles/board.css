@@ -1,0 +1,398 @@
+.board {
+  flex:1;
+  display:grid;
+  grid-template-rows:auto repeat(7,minmax(0,1fr));
+  padding:4px 8px 0;
+  column-gap:6px;
+  min-height:0;
+}
+
+/* Cartes joueurs */
+.pcard {
+  position:relative;
+  isolation:isolate;
+  border-radius:16px;
+  padding:8px 4px 6px;
+  text-align:center;
+  margin-bottom:6px;
+  background:var(--surf);
+  border:1px solid var(--line);
+  transition:background .5s var(--out),border-color .5s var(--out),box-shadow .5s var(--out),transform .5s var(--spring);
+}
+
+.pcard .pn {
+  font:600 .76rem/1.2 var(--ui);
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  padding:0 2px;
+  transition:color .4s;
+}
+
+.pcard::before {
+  content:"";
+  position:absolute;
+  top:6px;
+  right:6px;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--pc);
+  box-shadow:0 0 8px var(--pc);
+}
+
+.pcard .ps {
+  font:700 clamp(1.7rem,8vw,2.4rem)/1.1 var(--ui);
+  letter-spacing:-.02em;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+
+.pcard.cur {
+  border-color:color-mix(in srgb,var(--pc) 75%,transparent);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 24%,transparent),color-mix(in srgb,var(--pc) 5%,transparent));
+  box-shadow:0 12px 32px -14px var(--pc),inset 0 1px 0 rgba(255,255,255,.14);
+  transform:translateY(-2px);
+}
+
+.pcard.cur .pn {
+  color:var(--ink);
+}
+
+.pcard.cur::after {
+  content:"";
+  position:absolute;
+  inset:-1px;
+  border-radius:inherit;
+  border:1.5px solid var(--pc);
+  opacity:0;
+  pointer-events:none;
+  animation:breathe 2.4s ease-in-out infinite;
+  animation-delay:var(--d);
+}
+
+@keyframes breathe {
+  50% {
+    opacity:.9;
+    box-shadow:0 0 22px -2px var(--pc);
+  }
+}
+
+/* Le meilleur score du moment passe en ambre. */
+.pcard.lead .ps {
+  color:var(--amber);
+}
+
+.pcard.hit {
+  animation:hitA .7s var(--out);
+}
+
+@keyframes hitA {
+  0% {
+    transform:scale(1.2) rotate(-1.5deg);
+    background:rgba(var(--hc),.6);
+    box-shadow:0 0 0 0 rgba(var(--hc),.9),0 0 44px 4px rgba(var(--hc),.8);
+  }
+  35% {
+    transform:scale(.95) rotate(.8deg);
+  }
+  100% {
+    transform:scale(1) rotate(0);
+    box-shadow:0 0 0 18px rgba(var(--hc),0),0 0 0 rgba(var(--hc),0);
+  }
+}
+
+/* Colonne des numéros */
+.rhead {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  color:var(--muted);
+  font:600 .62rem/1 var(--ui);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  padding-bottom:6px;
+}
+
+.rhead b {
+  font:700 1.5rem/1 var(--ui);
+  letter-spacing:0;
+  color:var(--ink);
+}
+
+.num {
+  position:relative;
+  display:grid;
+  place-items:center;
+  font:700 clamp(1.8rem,8.5vw,2.6rem)/1 var(--ui);
+  letter-spacing:-.03em;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  border-top:1px solid rgba(255,255,255,.05);
+  transition:color .4s;
+}
+
+.num.hot {
+  color:var(--ink);
+  animation:hot 2.4s ease-in-out infinite;
+  animation-delay:var(--d);
+}
+
+@keyframes hot {
+  0%,100% {
+    text-shadow:0 0 10px color-mix(in srgb,var(--pc) 55%,transparent);
+  }
+  50% {
+    text-shadow:0 0 26px var(--pc),0 0 4px color-mix(in srgb,var(--pc) 60%,transparent);
+  }
+}
+
+.num.dead {
+  color:var(--dim);
+}
+
+.num.dead::after {
+  content:"";
+  position:absolute;
+  left:24%;
+  right:24%;
+  top:50%;
+  height:2px;
+  border-radius:2px;
+  background:var(--warn);
+  box-shadow:0 0 10px var(--warn);
+  transform:rotate(-9deg);
+  animation:strike .5s var(--out) both;
+}
+
+@keyframes strike {
+  from {
+    transform:rotate(-9deg) scaleX(0);
+  }
+}
+
+.cell {
+  display:grid;
+  place-items:center;
+  border-top:1px solid rgba(255,255,255,.05);
+  transition:background .5s var(--out);
+}
+
+.cell.curcol {
+  background:color-mix(in srgb,var(--pc) 8%,transparent);
+}
+
+.cell.closed {
+  background:color-mix(in srgb,var(--pc) 14%,transparent);
+}
+
+.cell.deadc {
+  background:rgba(255,255,255,.02);
+}
+
+.cell.flare {
+  animation:flare .9s var(--out);
+}
+
+@keyframes flare {
+  0% {
+    background:color-mix(in srgb,var(--pc) 70%,transparent);
+  }
+}
+
+/* Marques : trois capsules inclinées qui s'allument une à une. */
+.feux {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:clamp(3px,1.4vw,9px);
+  width:100%;
+  height:100%;
+  padding:6px 2px;
+  transform:skewX(-12deg);
+}
+
+.feu {
+  flex:none;
+  height:70%;
+  max-height:38px;
+  aspect-ratio:10/32;
+  overflow:visible;
+  transform-origin:50% 100%;
+}
+
+.feu .r {
+  fill:rgba(255,255,255,.09);
+  transition:fill .3s,filter .3s;
+}
+
+.feu.on .r {
+  fill:var(--pc);
+  filter:drop-shadow(0 0 5px var(--pc));
+}
+
+.cell.closed .feu.on .r {
+  fill:#fff;
+  filter:drop-shadow(0 0 4px var(--pc)) drop-shadow(0 0 12px var(--pc));
+}
+
+.cell.deadc .feu.on .r {
+  fill:rgba(255,255,255,.2);
+  filter:none;
+}
+
+.feu.pop {
+  animation:pop .6s var(--spring);
+}
+
+@keyframes pop {
+  0% {
+    transform:scaleY(.15) scaleX(1.6);
+    filter:brightness(3);
+  }
+  45% {
+    transform:scaleY(1.35) scaleX(.85);
+  }
+  100% {
+    transform:none;
+    filter:none;
+  }
+}
+
+/* Apparition en cascade quand on arrive sur le plateau. */
+.board.fresh .pcard,
+.board.fresh .rhead,
+.board.fresh .num,
+.board.fresh .cell {
+  animation:rise .6s var(--out) both;
+  animation-delay:calc(var(--k,0) * 28ms);
+}
+
+@keyframes rise {
+  from {
+    opacity:0;
+    transform:translateY(14px) scale(.96);
+  }
+}
+
+/* 5-6 joueurs : colonnes étroites, on compacte. */
+.board.n5,
+.board.n6 {
+  column-gap:4px;
+  padding:4px 5px 0;
+}
+
+.board.n5 .pcard .pn,
+.board.n6 .pcard .pn {
+  font-size:.72rem;
+  gap:4px;
+}
+
+.board.n5 .pcard .ps,
+.board.n6 .pcard .ps {
+  font-size:clamp(1.3rem,6vw,1.8rem);
+}
+
+.board.n6 .pcard .pn {
+  font-size:.66rem;
+}
+
+.board.n5 .feux,
+.board.n6 .feux {
+  gap:2px;
+  padding:6px 0;
+}
+
+.board.n6 .feu {
+  max-height:30px;
+}
+
+/* 5-6 joueurs : colonne des numéros étroite ; si l'écran est trop petit, défilement horizontal. */
+.board.n5,
+.board.n6 {
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+}
+
+.board.n5 .num,
+.board.n6 .num {
+  font-size:clamp(1.3rem,6vw,1.9rem);
+  position:sticky;
+  left:0;
+  z-index:2;
+  background:var(--bg);
+}
+
+.board.n5 .rhead,
+.board.n6 .rhead {
+  font-size:.65rem;
+  position:sticky;
+  left:0;
+  z-index:2;
+  background:var(--bg);
+}
+
+.board.n5 .pcard .pn,
+.board.n6 .pcard .pn {
+  font-size:.7rem;
+}
+
+.board.n6 .pcard .pn {
+  font-size:.65rem;
+}
+
+/* Version à croix (5-6 joueurs) : / → X → X cerclé. */
+.board .feux:has(.cross) {
+  transform:none;
+}
+
+.feu.cross {
+  height:auto;
+  width:auto;
+  max-width:100%;
+  max-height:80%;
+  aspect-ratio:1;
+  transform-origin:center;
+}
+
+.feu.cross path,
+.feu.cross circle {
+  fill:none;
+  stroke:var(--pc);
+  stroke-width:4.5;
+  stroke-linecap:round;
+  opacity:0;
+  filter:drop-shadow(0 0 4px var(--pc));
+  transition:opacity .25s;
+}
+
+.feu.cross.m1 .s1,
+.feu.cross.m2 .s1,
+.feu.cross.m2 .s2,
+.feu.cross.m3 .s1,
+.feu.cross.m3 .s2,
+.feu.cross.m3 .s3 {
+  opacity:1;
+}
+
+.cell.closed .feu.cross path,
+.cell.closed .feu.cross circle {
+  stroke:#fff;
+  filter:drop-shadow(0 0 4px var(--pc)) drop-shadow(0 0 10px var(--pc));
+}
+
+.cell.deadc .feu.cross path,
+.cell.deadc .feu.cross circle {
+  stroke:rgba(255,255,255,.25);
+  filter:none;
+}
+
+.board.n5 .rhead,
+.board.n6 .rhead {
+  letter-spacing:.02em;
+  font-size:.56rem;
+}

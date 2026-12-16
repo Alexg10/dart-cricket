@@ -1,0 +1,23 @@
+{
+  "name": "cricket-arcade",
+  "private": true,
+  "version": "3.0.0",
+  "description": "Marqueur de score pour le cricket aux fléchettes avec des animations d'arcade",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}
